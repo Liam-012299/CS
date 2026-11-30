@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#101513">
   <title>BREACH: LAST SHIFT</title>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"}}
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800;900&family=DM+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -17,6 +20,12 @@
     @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}@media(max-width:760px){.hud.active .touch-controls{display:block}}@media(max-width:600px){.hud{padding:18px 17px 20px}.brand-mark{width:30px;height:30px}.brand-name{font-size:16px}.mission{font-size:8px}.wave-banner{top:90px;left:17px}.stat{min-width:69px}.vitals{gap:12px}.stat strong{font-size:25px}.health-bar{width:86px}.weapon-name{font-size:12px}.ammo{font-size:22px}.overlay{padding:32px 24px;background:linear-gradient(90deg,rgba(8,12,10,.91),rgba(8,12,10,.65) 72%,rgba(8,12,10,.3))}h1{font-size:76px;margin:18px 0 14px}.intro{font-size:12px;margin-bottom:18px}.brief{margin-bottom:18px}.controls{gap:7px;margin-bottom:22px}.key{font-size:9px}.footnote{left:18px;bottom:12px;font-size:8px}.crosshair{transform:translate(-50%,-50%) scale(.8)}.touch-pad{left:12px;bottom:119px;transform:scale(.88);transform-origin:bottom left}.touch-fire{right:18px;bottom:126px;width:70px;height:70px}.touch-reload{right:31px;bottom:207px}
   </style>
   <style>.topbar{position:relative;z-index:4}</style>
+  <style>
+    .weapon-prompt{position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);display:none;padding:8px 12px;border:1px solid rgba(213,251,85,.55);background:rgba(15,20,16,.82);color:var(--acid);font:10px var(--mono);letter-spacing:1px;white-space:nowrap;text-shadow:0 2px 8px #000}
+    .weapon-prompt.active{display:block}
+    .touch-interact{display:none;position:absolute;left:160px;bottom:138px;z-index:3;min-width:94px;height:48px;padding:0 10px;border:1px solid var(--acid);background:rgba(19,25,17,.82);color:var(--acid);font:10px var(--mono);letter-spacing:1px;touch-action:none;pointer-events:auto}
+    .touch-interact.active{display:grid;place-items:center}
+  </style>
 </head>
 <body>
   <div id="game" aria-label="3D 喪屍生存訓練場"></div>
@@ -24,14 +33,15 @@
   <section class="hud" id="hud" aria-label="遊戲狀態">
     <div class="topbar"><div class="brand"><div class="brand-mark">B</div><div class="brand-name">BREACH<small>LAST SHIFT / 01</small></div></div><div class="top-actions"><div class="mission">生存訓練 / LIVE EXERCISE<strong id="objective">等待部署</strong></div><button class="pause-button" id="pauseButton" aria-label="暫停" title="暫停">Ⅱ</button></div></div>
     <div class="wave-banner"><span>目前波次 / WAVE</span><strong id="wave">01</strong></div>
-      <div class="touch-controls" aria-label="觸控操作"><div class="touch-look" id="touchLook"></div><div class="touch-pad"><button data-touch-key="KeyW" aria-label="向前">▲</button><button data-touch-key="KeyA" aria-label="向左">◀</button><button data-touch-key="KeyS" aria-label="向後">▼</button><button data-touch-key="KeyD" aria-label="向右">▶</button></div><button class="touch-reload" id="touchReload" aria-label="裝填">↻</button><button class="touch-fire" id="touchFire" aria-label="射擊">FIRE</button></div>
-    <div class="crosshair" id="crosshair"></div><div class="toast" id="toast"></div>
-    <div class="bottom"><div class="vitals"><div class="stat"><label>生命 / HP</label><strong id="health">100</strong><div class="health-bar"><i id="healthBar"></i></div></div><div class="stat"><label>擊倒 / KILLS</label><strong id="kills">00</strong></div></div><div class="weapon"><div class="weapon-name">TACTICAL SIDEARM</div><div class="ammo"><span id="ammo">12</span> <small>/ <span id="reserve">96</span></small></div></div></div>
+      <div class="touch-controls" aria-label="觸控操作"><div class="touch-look" id="touchLook"></div><div class="touch-pad"><button data-touch-key="KeyW" aria-label="向前">▲</button><button data-touch-key="KeyA" aria-label="向左">◀</button><button data-touch-key="KeyS" aria-label="向後">▼</button><button data-touch-key="KeyD" aria-label="向右">▶</button></div><button class="touch-interact" id="touchInteract" aria-label="抽取隨機武器">抽取武器</button><button class="touch-reload" id="touchReload" aria-label="裝填">↻</button><button class="touch-fire" id="touchFire" aria-label="射擊">FIRE</button></div>
+    <div class="crosshair" id="crosshair"></div><div class="weapon-prompt" id="weaponPrompt">[E] 抽取一次隨機武器</div><div class="toast" id="toast"></div>
+    <div class="bottom"><div class="vitals"><div class="stat"><label>生命 / HP</label><strong id="health">100</strong><div class="health-bar"><i id="healthBar"></i></div></div><div class="stat"><label>擊倒 / KILLS</label><strong id="kills">00</strong></div></div><div class="weapon"><div class="weapon-name" id="weaponName">TACTICAL SIDEARM</div><div class="ammo"><span id="ammo">12</span> <small>/ <span id="reserve">96</span></small></div></div></div>
   </section>
   <div class="damage-flash" id="damageFlash"></div>
-  <section class="overlay" id="overlay"><div class="panel"><div class="eyebrow" id="eyebrow">單人作戰訓練 / LIVE EXERCISE</div><h1 id="title">LAST<em>SHIFT</em></h1><p class="intro" id="subtitle">封鎖線失守。撐過每一波，直到撤離訊號響起。</p><div class="brief"><strong id="briefTitle">任務簡報 / FIELD 01</strong><span id="briefText">清除逼近的感染者。爆頭能更快終結威脅，別讓它們靠近。</span></div><div class="controls"><span class="key"><kbd>W A S D</kbd> 移動</span><span class="key"><kbd>滑鼠</kbd> 瞄準</span><span class="key"><kbd>左鍵</kbd> 射擊</span><span class="key"><kbd>R</kbd> 裝填</span><span class="key"><kbd>Shift</kbd> 衝刺</span><span class="key"><kbd>Esc</kbd> 暫停</span></div><button class="launch" id="launch"><span id="launchText">開始任務</span><span>→</span></button></div><div class="footnote">BREACH TRAINING SYSTEM / BUILD 02.01</div></section>
+  <section class="overlay" id="overlay"><div class="panel"><div class="eyebrow" id="eyebrow">單人作戰訓練 / LIVE EXERCISE</div><h1 id="title">LAST<em>SHIFT</em></h1><p class="intro" id="subtitle">封鎖線失守。撐過每一波，直到撤離訊號響起。</p><div class="brief"><strong id="briefTitle">任務簡報 / FIELD 01</strong><span id="briefText">清除逼近的感染者。爆頭能更快終結威脅，別讓它們靠近。</span></div><div class="controls"><span class="key"><kbd>W A S D</kbd> 移動</span><span class="key"><kbd>滑鼠</kbd> 瞄準</span><span class="key"><kbd>左鍵</kbd> 射擊</span><span class="key"><kbd>R</kbd> 裝填</span><span class="key"><kbd>E</kbd> 抽取武器</span><span class="key"><kbd>Shift</kbd> 衝刺</span><span class="key"><kbd>Esc</kbd> 暫停</span></div><button class="launch" id="launch"><span id="launchText">開始任務</span><span>→</span></button></div><div class="footnote">BREACH TRAINING SYSTEM / BUILD 02.01</div></section>
   <script type="module">
     import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js';
+    import { FBXLoader } from 'https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/loaders/FBXLoader.js';
 
     const root = document.querySelector('#game');
     const overlay = document.querySelector('#overlay');
@@ -41,6 +51,7 @@
     const healthBar = document.querySelector('#healthBar');
     const ammoEl = document.querySelector('#ammo');
     const reserveEl = document.querySelector('#reserve');
+    const weaponNameEl = document.querySelector('#weaponName');
     const killsEl = document.querySelector('#kills');
     const waveEl = document.querySelector('#wave');
     const objectiveEl = document.querySelector('#objective');
@@ -51,6 +62,8 @@
     const subtitle = document.querySelector('#subtitle');
     const launchText = document.querySelector('#launchText');
     const briefText = document.querySelector('#briefText');
+    const weaponPrompt = document.querySelector('#weaponPrompt');
+    const touchInteract = document.querySelector('#touchInteract');
 
     const scene = new THREE.Scene();
     scene.background = new THREE.Color('#92978d');
@@ -91,22 +104,40 @@
       eye: new THREE.MeshStandardMaterial({ color: '#e5cc83', emissive: '#ab632d', emissiveIntensity: .8 })
     };
     const solids = [];
+    const perimeterObjects = [];
+    const perimeterWalls = [];
+    const backdropBuildings = [];
+    let arenaExpanded = false;
+    let arenaLimit = 19;
     function box(w, h, d, x, y, z, material, solid = true) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
       mesh.position.set(x, y, z); mesh.castShadow = true; mesh.receiveShadow = true;
       scene.add(mesh); if (solid) solids.push(mesh); return mesh;
     }
+    function perimeterBox(w, h, d, x, y, z, material, solid = true) {
+      const mesh = box(w, h, d, x, y, z, material, solid);
+      perimeterObjects.push(mesh);
+      if (solid) perimeterWalls.push(mesh);
+      return mesh;
+    }
+    function isBlockedAt(x, z, radius) {
+      return solids.some(obstacle => {
+        const { width, depth } = obstacle.geometry.parameters;
+        return Math.abs(x - obstacle.position.x) < width / 2 + radius
+          && Math.abs(z - obstacle.position.z) < depth / 2 + radius;
+      });
+    }
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(44, 44), materials.ground);
     floor.rotation.x = -Math.PI / 2; floor.position.y = -.03; floor.receiveShadow = true; scene.add(floor);
-    const grid = new THREE.GridHelper(40, 40, '#7e886f', '#707969');
+    let grid = new THREE.GridHelper(40, 40, '#7e886f', '#707969');
     grid.position.y = .008; grid.material.transparent = true; grid.material.opacity = .24; scene.add(grid);
-    box(42, 5, .7, 0, 2.5, -20.5, materials.wall);
-    box(42, 5, .7, 0, 2.5, 20.5, materials.wall);
-    box(.7, 5, 40, -20.5, 2.5, 0, materials.wall);
-    box(.7, 5, 40, 20.5, 2.5, 0, materials.wall);
+    perimeterBox(42, 5, .7, 0, 2.5, -20.5, materials.wall);
+    perimeterBox(42, 5, .7, 0, 2.5, 20.5, materials.wall);
+    perimeterBox(.7, 5, 40, -20.5, 2.5, 0, materials.wall);
+    perimeterBox(.7, 5, 40, 20.5, 2.5, 0, materials.wall);
     for (let x = -18; x <= 18; x += 6) {
-      box(5.5, .18, .16, x, 4.05, -20.1, materials.dark, false);
-      box(.22, 1.25, .16, x, 3.35, -20.05, materials.stripe, false);
+      perimeterBox(5.5, .18, .16, x, 4.05, -20.1, materials.dark, false);
+      perimeterBox(.22, 1.25, .16, x, 3.35, -20.05, materials.stripe, false);
     }
     box(7, 2.2, 1.6, -7, 1.1, -8, materials.crate);
     box(5, 1.45, 1.65, 7, .72, -10, materials.dark);
@@ -124,16 +155,115 @@
       box(.26,.07,.2,x,4.17,z,materials.stripe,false);
       const lamp = new THREE.PointLight('#d7e99d', 28, 10, 2); lamp.position.set(x,3.8,z); scene.add(lamp);
     }
+    function positionCityBackdrop(expanded) {
+      const placements = expanded
+        ? [
+            [-38, -70, 0], [0, -70, 0], [38, -70, 0],
+            [-38, 70, Math.PI], [0, 70, Math.PI], [38, 70, Math.PI],
+            [-70, -38, Math.PI / 2], [-70, 0, Math.PI / 2], [-70, 38, Math.PI / 2],
+            [70, -38, -Math.PI / 2], [70, 0, -Math.PI / 2], [70, 38, -Math.PI / 2]
+          ]
+        : [
+            [-14, -28, 0], [0, -28, 0], [14, -28, 0],
+            [-14, 28, Math.PI], [0, 28, Math.PI], [14, 28, Math.PI],
+            [-28, -14, Math.PI / 2], [-28, 0, Math.PI / 2], [-28, 14, Math.PI / 2],
+            [28, -14, -Math.PI / 2], [28, 0, -Math.PI / 2], [28, 14, -Math.PI / 2]
+          ];
+      backdropBuildings.forEach(({ mesh, size }, index) => {
+        const [x, z, rotation] = placements[index];
+        const footprint = Math.max(size.x, size.z);
+        mesh.scale.setScalar(Math.min((expanded ? 18 : 11) / size.y, (expanded ? 24 : 14) / footprint));
+        mesh.rotation.y = rotation;
+        mesh.position.set(0, 0, 0);
+        mesh.updateMatrixWorld(true);
+        const bounds = new THREE.Box3().setFromObject(mesh);
+        mesh.position.set(
+          x - (bounds.min.x + bounds.max.x) / 2,
+          -bounds.min.y,
+          z - (bounds.min.z + bounds.max.z) / 2
+        );
+      });
+    }
+    async function addCityBackdrop() {
+      const modelNames = ['building-a', 'building-f', 'building-k', 'building-p', 'building-t'];
+      const loader = new FBXLoader();
+      loader.setResourcePath('./assets/kenney_city-kit-industrial_2.0/Models/FBX%20format/Textures/');
+      const results = await Promise.allSettled(modelNames.map(name =>
+        loader.loadAsync(`./assets/kenney_city-kit-industrial_2.0/Models/FBX%20format/${name}.fbx`)
+      ));
+      const buildings = [];
+      results.forEach((result, index) => {
+        if (result.status === 'fulfilled') {
+          buildings.push(result.value);
+        } else {
+          console.error(`無法載入背景模型 ${modelNames[index]}`, result.reason);
+        }
+      });
+      if (buildings.length === 0) {
+        showToast('背景模型載入失敗 // 請確認使用本機伺服器開啟');
+        return;
+      }
+      if (buildings.length !== modelNames.length) showToast('部分背景模型載入失敗');
+      for (let index = 0; index < 12; index++) {
+        const building = buildings[index % buildings.length].clone(true);
+        const bounds = new THREE.Box3().setFromObject(building);
+        const size = bounds.getSize(new THREE.Vector3());
+        const footprint = Math.max(size.x, size.z);
+        if (size.y <= 0 || footprint <= 0) {
+          console.error('背景模型尺寸無效', modelNames[index % buildings.length]);
+          continue;
+        }
+        building.traverse(object => {
+          if (object.isMesh) {
+            object.castShadow = false;
+            object.receiveShadow = false;
+          }
+        });
+        scene.add(building);
+        backdropBuildings.push({ mesh: building, size });
+      }
+      positionCityBackdrop(arenaExpanded);
+    }
+    function setArenaExpanded(expanded) {
+      if (arenaExpanded === expanded) return;
+      arenaExpanded = expanded;
+      arenaLimit = expanded ? 49 : 19;
+      perimeterObjects.forEach(object => {
+        if (expanded) scene.remove(object);
+        else scene.add(object);
+      });
+      perimeterWalls.forEach(wall => {
+        const index = solids.indexOf(wall);
+        if (expanded && index !== -1) solids.splice(index, 1);
+        else if (!expanded && index === -1) solids.push(wall);
+      });
+      floor.geometry.dispose();
+      floor.geometry = new THREE.PlaneGeometry(expanded ? 104 : 44, expanded ? 104 : 44);
+      scene.remove(grid);
+      grid.geometry.dispose();
+      grid.material.dispose();
+      grid = new THREE.GridHelper(expanded ? 100 : 40, expanded ? 100 : 40, '#7e886f', '#707969');
+      grid.position.y = .008;
+      grid.material.transparent = true;
+      grid.material.opacity = .24;
+      scene.add(grid);
+      scene.fog.density = expanded ? .0065 : .014;
+      camera.far = expanded ? 180 : 100;
+      camera.updateProjectionMatrix();
+      positionCityBackdrop(expanded);
+    }
 
     camera.rotation.order = 'YXZ';
     const weapon = new THREE.Group();
+    const defaultWeapon = new THREE.Group();
+    weapon.add(defaultWeapon);
     camera.add(weapon); scene.add(camera);
     const gunMat = new THREE.MeshStandardMaterial({ color:'#252a26', metalness:.7, roughness:.3 });
-    const gunBody = new THREE.Mesh(new THREE.BoxGeometry(.17,.15,.46),gunMat); gunBody.position.set(.31,-.27,-.55); weapon.add(gunBody);
-    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.25,10),materials.metal); barrel.rotation.x=Math.PI/2; barrel.position.set(.31,-.245,-.88); weapon.add(barrel);
-    const grip = new THREE.Mesh(new THREE.BoxGeometry(.1,.2,.13),gunMat); grip.position.set(.31,-.42,-.49); grip.rotation.x=-.24; weapon.add(grip);
-    const sight = new THREE.Mesh(new THREE.BoxGeometry(.045,.035,.07),materials.stripe); sight.position.set(.31,-.18,-.58); weapon.add(sight);
-    const muzzle = new THREE.PointLight('#ffd477',0,3,2); muzzle.position.set(.31,-.245,-1.02); weapon.add(muzzle);
+    const gunBody = new THREE.Mesh(new THREE.BoxGeometry(.17,.15,.46),gunMat); gunBody.position.set(.31,-.27,-.55); defaultWeapon.add(gunBody);
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.25,10),materials.metal); barrel.rotation.x=Math.PI/2; barrel.position.set(.31,-.245,-.88); defaultWeapon.add(barrel);
+    const grip = new THREE.Mesh(new THREE.BoxGeometry(.1,.2,.13),gunMat); grip.position.set(.31,-.42,-.49); grip.rotation.x=-.24; defaultWeapon.add(grip);
+    const sight = new THREE.Mesh(new THREE.BoxGeometry(.045,.035,.07),materials.stripe); sight.position.set(.31,-.18,-.58); defaultWeapon.add(sight);
+    const muzzle = new THREE.PointLight('#ffd477',0,3,2); muzzle.position.set(.31,-.245,-1.02); defaultWeapon.add(muzzle);
     weapon.position.set(0,0,0);
 
     const enemies=[];
@@ -141,10 +271,12 @@
     const clock=new THREE.Clock();
     const raycaster=new THREE.Raycaster();
     const keys=new Set();
-    const player={health:100,ammo:12,reserve:96,kills:0,wave:1,yaw:0,pitch:0,reload:0,fireCooldown:0,damageCooldown:0,waveDelay:0,alive:true,started:false,playing:false};
+    const player={health:100,ammo:12,reserve:96,magazineSize:12,damageMultiplier:1,kills:0,wave:1,yaw:0,pitch:0,reload:0,fireCooldown:0,damageCooldown:0,waveDelay:0,alive:true,started:false,playing:false};
     let toastTimer=0, hitTimer=0, flashTimer=0, bob=0;
     let pointerLockUsed=false;
     let touchLookPoint=null;
+    let weaponCrate=null,weaponCrateClaimed=false,weaponCrateOpening=false,selectedWeaponModel=null;
+    let gameGeneration=0;
 
     function makeZombie(x,z,wave){
       const group=new THREE.Group(); group.position.set(x,0,z); group.userData.health=wave>3?3:2; group.userData.speed=.75+Math.random()*.18+Math.min(wave*.045,.5); group.userData.attack=0; group.userData.stun=0;
@@ -161,10 +293,15 @@
       scene.add(group); enemies.push(group); return group;
     }
     function spawnWave(){
+      if(player.wave===3&&!arenaExpanded){
+        setArenaExpanded(true);
+        spawnWeaponCrate();
+        showToast('第三波 // 區域擴張，圍牆已撤除');
+      }
       const count=Math.min(3+player.wave*2,15);
       for(let i=0;i<count;i++){
         const angle=(Math.PI*2*i/count)+Math.random()*.38;
-        const radius=13+Math.random()*4;
+        const radius=arenaExpanded?32+Math.random()*10:13+Math.random()*4;
         makeZombie(Math.sin(angle)*radius,Math.cos(angle)*radius,player.wave);
       }
       waveEl.textContent=String(player.wave).padStart(2,'0');
@@ -172,6 +309,139 @@
       showToast(`WAVE ${String(player.wave).padStart(2,'0')} // 威脅已進入`);
     }
     function showToast(message){toast.textContent=message;toast.classList.add('show');toastTimer=2.2;}
+    async function spawnWeaponCrate() {
+      const generation=gameGeneration;
+      const loader=new FBXLoader();
+      loader.setResourcePath('./assets/kenney_blaster-kit_2.1/Models/FBX%20format/Textures/');
+      let model;
+      try{
+        model=await loader.loadAsync('./assets/kenney_blaster-kit_2.1/Models/FBX%20format/crate-medium.fbx');
+      }catch(error){
+        console.error('無法載入 Kenney 武器箱模型',error);
+        showToast('武器箱模型載入失敗');
+        return;
+      }
+      if(generation!==gameGeneration||!arenaExpanded)return;
+      const bounds=new THREE.Box3().setFromObject(model);
+      const size=bounds.getSize(new THREE.Vector3());
+      const footprint=Math.max(size.x,size.z);
+      if(size.y<=0||footprint<=0){
+        console.error('武器箱模型尺寸無效');
+        showToast('武器箱模型尺寸無效');
+        return;
+      }
+      const scale=1.65/footprint;
+      model.scale.setScalar(scale);
+      model.updateMatrixWorld(true);
+      const fittedBounds=new THREE.Box3().setFromObject(model);
+      const center=fittedBounds.getCenter(new THREE.Vector3());
+      model.position.set(-center.x,-fittedBounds.min.y,-center.z);
+      const crate=new THREE.Group();
+      crate.add(model);
+      let x=0,z=0;
+      for(let attempt=0;attempt<24;attempt++){
+        const angle=Math.random()*Math.PI*2;
+        const distance=5+Math.random()*9;
+        x=THREE.MathUtils.clamp(camera.position.x+Math.sin(angle)*distance,-42,42);
+        z=THREE.MathUtils.clamp(camera.position.z+Math.cos(angle)*distance,-42,42);
+        if(!isBlockedAt(x,z,1))break;
+      }
+      crate.position.set(x,0,z);
+      const marker=new THREE.Mesh(
+        new THREE.RingGeometry(.9,1.15,32),
+        new THREE.MeshBasicMaterial({color:'#d5fb55',transparent:true,opacity:.75,side:THREE.DoubleSide})
+      );
+      marker.rotation.x=-Math.PI/2;
+      marker.position.y=.025;
+      crate.add(marker);
+      scene.add(crate);
+      weaponCrate=crate;
+    }
+    function updateWeaponCratePrompt() {
+      const nearby=player.playing&&weaponCrate&&!weaponCrateClaimed
+        &&camera.position.distanceTo(weaponCrate.position)<2.8;
+      weaponPrompt.classList.toggle('active',Boolean(nearby));
+      touchInteract.classList.toggle('active',Boolean(nearby));
+    }
+    async function drawRandomWeapon() {
+      if(!player.playing||!weaponCrate||weaponCrateClaimed||weaponCrateOpening
+        ||camera.position.distanceTo(weaponCrate.position)>=2.8)return;
+      weaponCrateOpening=true;
+      const generation=gameGeneration;
+      const letters='abcdefghijklmnopqr';
+      const letter=letters[Math.floor(Math.random()*letters.length)];
+      const loader=new FBXLoader();
+      loader.setResourcePath('./assets/kenney_blaster-kit_2.1/Models/FBX%20format/Textures/');
+      let model;
+      try{
+        model=await loader.loadAsync(`./assets/kenney_blaster-kit_2.1/Models/FBX%20format/blaster-${letter}.fbx`);
+      }catch(error){
+        weaponCrateOpening=false;
+        console.error(`無法載入 Kenney blaster-${letter} 模型`,error);
+        showToast('武器載入失敗 // 靠近武器箱再按 E 重試');
+        return;
+      }
+      if(generation!==gameGeneration||!player.alive||!arenaExpanded){
+        weaponCrateOpening=false;
+        return;
+      }
+      const bounds=new THREE.Box3().setFromObject(model);
+      const size=bounds.getSize(new THREE.Vector3());
+      const longest=Math.max(size.x,size.y,size.z);
+      if(longest<=0){
+        weaponCrateOpening=false;
+        console.error(`Kenney blaster-${letter} 模型尺寸無效`);
+        showToast('武器模型尺寸無效');
+        return;
+      }
+      model.scale.setScalar(.78/longest);
+      const modelRoot=new THREE.Group();
+      modelRoot.add(model);
+      if(size.x>size.z)modelRoot.rotation.y=Math.PI/2;
+      modelRoot.updateMatrixWorld(true);
+      const fittedBounds=new THREE.Box3().setFromObject(modelRoot);
+      const center=fittedBounds.getCenter(new THREE.Vector3());
+      modelRoot.position.set(.31-center.x,-.27-center.y,-.58-center.z);
+      if(selectedWeaponModel)weapon.remove(selectedWeaponModel);
+      selectedWeaponModel=modelRoot;
+      weapon.add(selectedWeaponModel);
+      defaultWeapon.visible=false;
+      weaponCrateClaimed=true;
+      weaponCrateOpening=false;
+      scene.remove(weaponCrate);
+      weaponCrate=null;
+      const profiles=[
+        {name:'SCOUT',magazineSize:24,reserve:120,damage:1},
+        {name:'STRIKER',magazineSize:18,reserve:90,damage:1.5},
+        {name:'HEAVY',magazineSize:12,reserve:60,damage:2}
+      ];
+      const profile=profiles[Math.floor(Math.random()*profiles.length)];
+      player.magazineSize=profile.magazineSize;
+      player.damageMultiplier=profile.damage;
+      player.ammo=profile.magazineSize;
+      player.reserve=profile.reserve;
+      weaponNameEl.textContent=`BLASTER ${letter.toUpperCase()} / ${profile.name}`;
+      weaponPrompt.classList.remove('active');
+      touchInteract.classList.remove('active');
+      updateHud();
+      showToast(`抽中 BLASTER ${letter.toUpperCase()} // ${profile.name}`);
+    }
+    function resetWeaponBox() {
+      gameGeneration++;
+      if(weaponCrate)scene.remove(weaponCrate);
+      weaponCrate=null;
+      weaponCrateClaimed=false;
+      weaponCrateOpening=false;
+      weaponPrompt.classList.remove('active');
+      touchInteract.classList.remove('active');
+      if(selectedWeaponModel)weapon.remove(selectedWeaponModel);
+      selectedWeaponModel=null;
+      defaultWeapon.visible=true;
+      weaponNameEl.textContent='TACTICAL SIDEARM';
+      player.magazineSize=12;
+      player.damageMultiplier=1;
+    }
+    addCityBackdrop();
     function updateHud(){
       healthEl.textContent=String(Math.max(0,Math.ceil(player.health)));
       healthBar.style.width=`${Math.max(0,player.health)}%`;
@@ -182,6 +452,8 @@
     }
     function start(){
       if(!player.started||!player.alive){
+        setArenaExpanded(false);
+        resetWeaponBox();
         for(const enemy of enemies)scene.remove(enemy);enemies.length=0;
         player.started=true;player.alive=true;player.health=100;player.ammo=12;player.reserve=96;player.kills=0;player.wave=1;player.waveDelay=0;player.yaw=0;player.pitch=0;camera.position.set(0,1.65,8);spawnWave();updateHud();
       }
@@ -209,16 +481,16 @@
       const obstacleHits=raycaster.intersectObjects(solids,false);
       const target=hits.find(hit=>hit.object.userData.enemy&&(!obstacleHits.length||hit.distance<obstacleHits[0].distance));
       if(target){
-        const enemy=target.object.userData.enemy;enemy.userData.health-=target.point.y>enemy.position.y+1.5?2:1;enemy.userData.stun=.16;
+        const enemy=target.object.userData.enemy;enemy.userData.health-=(target.point.y>enemy.position.y+1.5?2:1)*player.damageMultiplier;enemy.userData.stun=.16;
         crosshair.classList.add('hit');hitTimer=.12;
         if(enemy.userData.health<=0){scene.remove(enemy);enemies.splice(enemies.indexOf(enemy),1);player.kills++;if(Math.random()<.22)player.reserve=Math.min(120,player.reserve+6);}
       }
       updateHud();
     }
     function reload(){
-      if(!player.alive||player.reload>0||player.ammo===12||player.reserve===0)return;
+      if(!player.alive||player.reload>0||player.ammo===player.magazineSize||player.reserve===0)return;
       player.reload=1.15;showToast('重新裝填中');
-      setTimeout(()=>{if(!player.alive)return;const amount=Math.min(12-player.ammo,player.reserve);player.ammo+=amount;player.reserve-=amount;player.reload=0;updateHud();},1150);
+      setTimeout(()=>{if(!player.alive)return;const amount=Math.min(player.magazineSize-player.ammo,player.reserve);player.ammo+=amount;player.reserve-=amount;player.reload=0;updateHud();},1150);
     }
     function takeDamage(){
       if(player.damageCooldown>0)return;player.health=Math.max(0,player.health-12);player.damageCooldown=.72;damageFlash.classList.add('on');setTimeout(()=>damageFlash.classList.remove('on'),150);updateHud();
@@ -230,11 +502,13 @@
       if(keys.has('KeyW'))movement.add(forward);if(keys.has('KeyS'))movement.sub(forward);if(keys.has('KeyD'))movement.add(right);if(keys.has('KeyA'))movement.sub(right);
       if(movement.lengthSq()===0)return;
       movement.normalize();const speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?7.2:4.7;
-      const nextX=camera.position.x+movement.x*speed*delta,nextZ=camera.position.z+movement.z*speed*delta;
+      const nextX=THREE.MathUtils.clamp(camera.position.x+movement.x*speed*delta,-arenaLimit,arenaLimit);
+      const nextZ=THREE.MathUtils.clamp(camera.position.z+movement.z*speed*delta,-arenaLimit,arenaLimit);
       const radius=.34;
-      const blocked=solids.some(o=>{const p=o.position,halfX=o.geometry.parameters.width/2,halfZ=o.geometry.parameters.depth/2;return nextX>p.x-halfX-radius&&nextX<p.x+halfX+radius&&nextZ>p.z-halfZ-radius&&nextZ<p.z+halfZ+radius;});
-      if(!blocked){camera.position.x=THREE.MathUtils.clamp(nextX,-19,19);camera.position.z=THREE.MathUtils.clamp(nextZ,-19,19);bob+=delta*speed;}
-      else{camera.position.x=THREE.MathUtils.clamp(camera.position.x+movement.x*speed*delta*.35,-19,19);camera.position.z=THREE.MathUtils.clamp(camera.position.z+movement.z*speed*delta*.35,-19,19);}
+      const oldX=camera.position.x,oldZ=camera.position.z;
+      if(!isBlockedAt(nextX,oldZ,radius))camera.position.x=nextX;
+      if(!isBlockedAt(camera.position.x,nextZ,radius))camera.position.z=nextZ;
+      if(camera.position.x!==oldX||camera.position.z!==oldZ)bob+=delta*speed;
       camera.position.y=1.65+Math.sin(bob*2.7)*.025;
     }
     function updateEnemies(delta){
@@ -244,17 +518,19 @@
         const distance=Math.hypot(dx,dz);enemy.rotation.y=Math.atan2(dx,dz);
         enemy.userData.attack-=delta;
         if(distance>1.18){
-          const amount=enemy.userData.speed*delta;const nx=enemy.position.x+(dx/distance)*amount,nz=enemy.position.z+(dz/distance)*amount;
-          let blocked=solids.some(o=>{const p=o.position,halfX=o.geometry.parameters.width/2+.42,halfZ=o.geometry.parameters.depth/2+.42;return nx>p.x-halfX&&nx<p.x+halfX&&nz>p.z-halfZ&&nz<p.z+halfZ;});
-          if(blocked){const slideX=enemy.position.x-(dz/distance)*amount,slideZ=enemy.position.z+(dx/distance)*amount;enemy.position.x=slideX;enemy.position.z=slideZ;}
-          else{enemy.position.x=nx;enemy.position.z=nz;}
-          enemy.position.x=THREE.MathUtils.clamp(enemy.position.x,-19,19);enemy.position.z=THREE.MathUtils.clamp(enemy.position.z,-19,19);
+          const amount=enemy.userData.speed*delta;
+          const nx=THREE.MathUtils.clamp(enemy.position.x+(dx/distance)*amount,-arenaLimit,arenaLimit);
+          const nz=THREE.MathUtils.clamp(enemy.position.z+(dz/distance)*amount,-arenaLimit,arenaLimit);
+          if(!isBlockedAt(nx,enemy.position.z,.42))enemy.position.x=nx;
+          if(!isBlockedAt(enemy.position.x,nz,.42))enemy.position.z=nz;
+          enemy.position.x=THREE.MathUtils.clamp(enemy.position.x,-arenaLimit,arenaLimit);enemy.position.z=THREE.MathUtils.clamp(enemy.position.z,-arenaLimit,arenaLimit);
           enemy.position.y=Math.abs(Math.sin(performance.now()*.007+enemy.position.x))* .025;
         }else if(enemy.userData.attack<=0){takeDamage();enemy.userData.attack=.85;}
       }
       if(player.alive&&enemies.length===0&&player.waveDelay<=0)player.waveDelay=2.8;
       if(player.waveDelay>0){player.waveDelay-=delta;if(player.waveDelay<=0&&player.alive){player.wave++;spawnWave();}}
       objectiveEl.textContent=enemies.length?`${String(enemies.length).padStart(2,'0')} 個威脅剩餘`:'區域已清除';
+      updateWeaponCratePrompt();
     }
     document.addEventListener('pointerlockchange',()=>{
       const locked=document.pointerLockElement===renderer.domElement;
@@ -278,8 +554,9 @@
     touchLook.addEventListener('pointerup',stopTouchLook);touchLook.addEventListener('pointercancel',stopTouchLook);touchLook.addEventListener('lostpointercapture',stopTouchLook);
     document.querySelector('#touchFire').addEventListener('pointerdown',event=>{event.preventDefault();fire();});
     document.querySelector('#touchReload').addEventListener('pointerdown',event=>{event.preventDefault();reload();});
+    touchInteract.addEventListener('pointerdown',event=>{event.preventDefault();drawRandomWeapon();});
     document.addEventListener('contextmenu',event=>event.preventDefault());
-    document.addEventListener('keydown',event=>{keys.add(event.code);if(event.code==='KeyR')reload();if(event.code==='Escape'){keys.clear();if(player.playing&&document.pointerLockElement!==renderer.domElement)pauseGame();}});
+    document.addEventListener('keydown',event=>{keys.add(event.code);if(event.code==='KeyR')reload();if(event.code==='KeyE'&&!event.repeat)drawRandomWeapon();if(event.code==='Escape'){keys.clear();if(player.playing&&document.pointerLockElement!==renderer.domElement)pauseGame();}});
     document.addEventListener('keyup',event=>keys.delete(event.code));
     window.addEventListener('blur',()=>keys.clear());
     window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);});
@@ -291,6 +568,7 @@
       if(hitTimer>0){hitTimer-=delta;if(hitTimer<=0)crosshair.classList.remove('hit');}
       if(flashTimer>0){flashTimer-=delta;if(flashTimer<=0)muzzle.intensity=0;}
       weapon.position.z=THREE.MathUtils.lerp(weapon.position.z,0,delta*18);weapon.rotation.x=THREE.MathUtils.lerp(weapon.rotation.x,0,delta*15);
+      if(weaponCrate&&!weaponCrateClaimed)weaponCrate.rotation.y+=delta*.35;
       if(player.alive&&player.playing){movePlayer(delta);updateEnemies(delta);}
       renderer.render(scene,camera);
     }
